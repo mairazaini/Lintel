@@ -1,0 +1,10 @@
+# local environment & caches
+.venv/
+__pycache__/
+*.pyc
+data/
+# personal planning notes
+.planning/
+# reference screenshots of someone else's app: not ours to publish
+WhatsApp Image*
+*.jpeg

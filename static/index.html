@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lintel">
+  <title>Lintel</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div id="map" aria-label="Map of buildings around you"></div>
+  <div class="vignette" id="vignette" aria-hidden="true"></div>
+
+  <!-- Level / XP -->
+  <header class="hud glass" id="hud">
+    <div class="hud-level" id="hud-level" aria-label="Level">1</div>
+    <div class="hud-text">
+      <div class="hud-title" id="hud-title">Passer-by</div>
+      <div class="hud-bar" role="progressbar" aria-label="Experience" id="hud-bar"><span id="hud-fill"></span></div>
+    </div>
+    <div class="hud-xp" id="hud-xp">0 XP</div>
+  </header>
+
+  <!-- Aim + discover -->
+  <section class="aim" id="aim">
+    <div class="target glass" id="target" aria-live="polite">
+      <div class="target-name" id="target-name">Finding you…</div>
+      <div class="target-sub" id="target-sub">Allow location to start</div>
+    </div>
+    <button class="discover" id="discover" type="button" disabled aria-describedby="discover-hint">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="ring-track" cx="50" cy="50" r="46"/>
+        <circle class="ring-fill" id="ring-fill" cx="50" cy="50" r="46" pathLength="100"/>
+      </svg>
+      <span class="discover-label" id="discover-label">Hold</span>
+    </button>
+    <p class="sr-only" id="discover-hint">Press and hold for 5 seconds to discover the building you're pointing at.</p>
+  </section>
+
+  <!-- Simulator controls (desktop / no compass) -->
+  <div class="sim glass" id="sim" hidden>
+    <span><strong>Simulator</strong> Click the map to stand there. ← → to turn.</span>
+    <span class="sim-jumps">
+      <button type="button" data-jump="helsinki">Helsinki</button>
+      <button type="button" data-jump="kl">Kuala Lumpur</button>
+    </span>
+  </div>
+
+  <!-- Collection -->
+  <section class="screen" id="collection" hidden aria-labelledby="collection-title">
+    <div class="screen-inner">
+      <div class="large-title-row">
+        <h1 id="collection-title">Collection</h1>
+        <button class="icon-btn" id="open-settings" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+        </button>
+      </div>
+      <div id="collection-body"></div>
+    </div>
+  </section>
+
+  <!-- Tab bar -->
+  <nav class="tabbar glass" role="tablist" aria-label="Sections">
+    <button role="tab" aria-selected="true" data-tab="explore" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 2.8 19 20l-7-3.6L5 20z"/></svg>
+      <span>Explore</span>
+    </button>
+    <button role="tab" aria-selected="false" data-tab="collection" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect class="fill" x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect class="fill" x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect class="fill" x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>
+      <span>Collection</span>
+    </button>
+  </nav>
+
+  <!-- Building sheet -->
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="sheet" id="sheet" role="dialog" aria-labelledby="sheet-title" hidden>
+    <div class="grabber" id="grabber" aria-hidden="true"><span></span></div>
+    <button class="close-btn" id="sheet-close" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+    </button>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+
+  <!-- Discovery reveal -->
+  <div class="reveal" id="reveal" hidden role="dialog" aria-modal="true" aria-labelledby="reveal-name"></div>
+
+  <!-- Photo viewer -->
+  <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Old photo"></div>
+
+  <!-- Toast -->
+  <div class="toast glass" id="toast" role="status" hidden></div>
+
+  <!-- First run -->
+  <div class="onboard" id="onboard">
+    <div class="onboard-card">
+      <img src="/icon.svg" alt="" width="88" height="88">
+      <h1>Lintel</h1>
+      <p class="onboard-lead">Point your phone at any building. Hold for five seconds to discover when it was built, who designed it, what happened inside, and how the street looked a century ago.</p>
+      <ul class="onboard-points">
+        <li><strong>Location</strong> finds the buildings around you.</li>
+        <li><strong>Compass</strong> works out which one you're facing.</li>
+        <li>Nothing about you leaves your phone. Your collection is stored on this device.</li>
+      </ul>
+      <button class="btn-prominent" id="start" type="button">Start Exploring</button>
+      <button class="btn-plain" id="start-sim" type="button">Try the Simulator</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
